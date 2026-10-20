@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080d16" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="流转三连棋：双方各执三子，三子成线即胜；棋子满三枚后，依落子顺序逐枚移动。" />
+  <title>流转三连棋 · 三子成线</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080d16'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%236ee7d2' stroke-width='2' opacity='.45'/%3E%3Cpath d='M20 20l24 24M44 20L20 44' stroke='%23ff9a6c' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-ring ambient-ring--one"></span>
+    <span class="ambient-ring ambient-ring--two"></span>
+    <span class="ambient-glow ambient-glow--x"></span>
+    <span class="ambient-glow ambient-glow--o"></span>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true">三</div>
+        <div class="brand-copy">
+          <div class="brand-eyebrow">THREE IN A ROW</div>
+          <h1>流转三连棋</h1>
+          <p class="brand-tagline">满三子，依序行；连成线，定胜负。</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-button" id="soundToggle" type="button" aria-pressed="true" aria-label="关闭音效" title="音效">
+          <svg class="sound-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9.2h3.1L11.6 5v14l-4.5-4.2H4z" />
+            <path class="sound-wave" d="M15.1 9.1a4.1 4.1 0 0 1 0 5.8" />
+            <path class="sound-wave" d="M17.8 6.4a7.9 7.9 0 0 1 0 11.2" />
+            <path class="sound-slash" d="M4.5 3.8 20.2 20" />
+          </svg>
+        </button>
+        <button class="text-button text-button--ghost" id="restartTop" type="button" aria-label="重新开始一局">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.4 6.4" />
+            <path d="M20 4.5V11h-6.5" />
+          </svg>
+          <span class="restart-label">重新开始</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="arena" aria-label="对局区域">
+        <div class="duel" aria-label="对局双方">
+          <article class="player-card player-card--x" id="playerCardX" data-player="X">
+            <div class="player-top">
+              <div class="player-glyph" aria-hidden="true">
+                <svg viewBox="0 0 100 100"><path d="M29 29 71 71M71 29 29 71" /></svg>
+              </div>
+              <div class="player-meta">
+                <h2>赤方 <span>X</span></h2>
+                <p id="playerSubX">布局 0 / 3</p>
+              </div>
+            </div>
+            <div class="queue" id="queueX" aria-label="赤方棋子移动顺序"></div>
+          </article>
+
+          <div class="turn-medallion" id="turnMedallion" data-player="X" aria-hidden="true">
+            <span class="turn-halo"></span>
+            <span class="medallion-mark" data-mark="X">
+              <svg viewBox="0 0 100 100"><path d="M29 29 71 71M71 29 29 71" /></svg>
+            </span>
+            <span class="medallion-mark" data-mark="O">
+              <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" /></svg>
+            </span>
+            <span class="medallion-mark medallion-mark--draw" data-mark="draw">和</span>
+            <span class="medallion-label">当前</span>
+          </div>
+
+          <article class="player-card player-card--o" id="playerCardO" data-player="O">
+            <div class="player-top">
+              <div class="player-glyph" aria-hidden="true">
+                <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" /></svg>
+              </div>
+              <div class="player-meta">
+                <h2>青方 <span>O</span></h2>
+                <p id="playerSubO">布局 0 / 3</p>
+              </div>
+            </div>
+            <div class="queue" id="queueO" aria-label="青方棋子移动顺序"></div>
+          </article>
+        </div>
+
+        <div class="board-shell">
+          <div class="board-field">
+            <div class="board" id="board" role="group" aria-label="三乘三棋盘，点击空格落子或移动"></div>
+            <svg class="board-overlay aim-overlay" id="aimOverlay" aria-hidden="true"></svg>
+            <svg class="board-overlay win-overlay" id="winOverlay" aria-hidden="true"></svg>
+          </div>
+        </div>
+
+        <div class="status-panel" id="statusPanel" role="status" aria-live="polite">
+          <div class="status-main">
+            <div class="status-emblem" id="statusEmblem" data-player="X" aria-hidden="true">
+              <svg class="emblem-mark" data-mark="X" viewBox="0 0 100 100"><path d="M29 29 71 71M71 29 29 71" /></svg>
+              <svg class="emblem-mark" data-mark="O" viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" /></svg>
+              <span class="emblem-mark emblem-mark--draw" data-mark="draw">和</span>
+            </div>
+            <div class="status-copy">
+              <div class="status-kicker" id="statusKicker">第 1 手 · 布局阶段</div>
+              <h2 id="statusTitle">赤方回合</h2>
+              <p id="statusHint">点击任意空格，落下第一枚棋子。</p>
+            </div>
+          </div>
+          <div class="status-side" id="statusSide"></div>
+        </div>
+
+        <div class="arena-foot">
+          <p class="turn-count">第 <span id="moveNumber">1</span> 手 / 共 60 手</p>
+          <p class="shortcut-hint">双人同屏 · 点击格子落子或移动</p>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel guide-panel">
+          <div class="panel-heading">
+            <span class="eyebrow">CURRENT TURN</span>
+            <span class="phase-pill" id="phasePill">布局阶段</span>
+          </div>
+          <div class="phase-steps" id="phaseSteps" aria-hidden="true">
+            <span class="phase-step is-active" data-step="placing"><b>01</b>布局</span>
+            <span class="phase-line"></span>
+            <span class="phase-step" data-step="moving"><b>02</b>移动</span>
+          </div>
+          <h2 class="guide-title" id="guideTitle">落下第一枚棋子</h2>
+          <p class="guide-text" id="guideText">双方轮流在空格落子，各有三枚棋子。率先让三子连成一线者获胜。</p>
+          <div class="active-piece" id="activePiece" hidden>
+            <span class="active-piece-mark" id="activePieceMark"></span>
+            <span class="active-piece-copy">
+              <small>本回合待移动</small>
+              <strong id="activePiecePos">第 1 行第 1 列</strong>
+            </span>
+            <span class="active-piece-order">第 1 枚</span>
+          </div>
+        </section>
+
+        <section class="panel rules-panel">
+          <div class="panel-heading">
+            <span class="eyebrow">RULES</span>
+            <h2>玩法规则</h2>
+          </div>
+          <ol class="rule-list">
+            <li>
+              <span class="rule-num">01</span>
+              <div><strong>轮流布局</strong><p>双方轮流在空格落子，各执三枚；三子先在横、竖或斜线连成一线即获胜。</p></div>
+            </li>
+            <li>
+              <span class="rule-num">02</span>
+              <div><strong>依序移动</strong><p>各满三子后进入移动阶段。每回合只能移动自己最早落下的那枚棋子。</p></div>
+            </li>
+            <li>
+              <span class="rule-num">03</span>
+              <div><strong>不可原地停留</strong><p>移动必须落到空格，棋子不能留在原来的位置。移动后，这枚棋子成为己方最新的一枚。</p></div>
+            </li>
+            <li>
+              <span class="rule-num">04</span>
+              <div><strong>和棋判定</strong><p>同一局面重复三次，或双方共走满 60 手仍无三连，本局判和。</p></div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="panel log-panel">
+          <div class="panel-heading">
+            <span class="eyebrow">MOVE LOG</span>
+            <h2>棋谱 <span class="log-count" id="logCount">0 手</span></h2>
+          </div>
+          <ol class="move-log" id="moveLog">
+            <li class="log-empty">落子后，棋谱会记录在这里。</li>
+          </ol>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="page-foot">
+      <span class="foot-rule"></span>
+      <p>本地双人 · 无需联网</p>
+      <span class="foot-rule"></span>
+    </footer>
+  </div>
+
+  <noscript>
+    <p class="noscript-note">本游戏需要启用 JavaScript 才能运行，请在浏览器设置中开启后刷新页面。</p>
+  </noscript>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
